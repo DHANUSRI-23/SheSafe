@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SheSafe</title>
+    <style>
+        body {
+            text-align: center;
+            margin-top: 100px;
+            font-family: Arial;
+        }
+
+        #sosBtn {
+            background: red;
+            color: white;
+            font-size: 30px;
+            padding: 30px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+        }
+
+        #countdown {
+            font-size: 40px;
+            margin-top: 20px;
+        }
+
+        #cancelBtn {
+            display: none;
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<h1>SheSafe</h1>
+
+<button id="sosBtn">SOS</button>
+<div id="countdown"></div>
+<button id="cancelBtn">Cancel</button>
+
+<script>
+let countdownTimer = null;
+
+const btn = document.getElementById("sosBtn");
+const countdownDiv = document.getElementById("countdown");
+const cancelBtn = document.getElementById("cancelBtn");
+
+btn.addEventListener("click", () => {
+    let timeLeft = 5;
+    countdownDiv.innerText = "Sending in " + timeLeft;
+    cancelBtn.style.display = "inline-block";
+
+    countdownTimer = setInterval(() => {
+        timeLeft--;
+        countdownDiv.innerText = "Sending in " + timeLeft;
+
+        if (timeLeft === 0) {
+            clearInterval(countdownTimer);
+            countdownDiv.innerText = "";
+            cancelBtn.style.display = "none";
+            sendCurrentLocation(); // send SOS once
+        }
+    }, 1000);
+});
+
+cancelBtn.addEventListener("click", () => {
+    clearInterval(countdownTimer);
+    countdownDiv.innerText = "SOS Canceled!";
+    cancelBtn.style.display = "none";
+});
+
+function sendCurrentLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                sendToServer(lat, lng, "Device GPS");
+            },
+            function(error) {
+                alert("⚠️ Location failed! Please enable GPS on your device.");
+            },
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+        );
+    } else {
+        alert("Geolocation not supported by your device.");
+    }
+}
+
+function sendToServer(lat, lng, source) {
+    fetch('/sos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ lat: lat, lng: lng, source: source })
+    })
+    .then(res => res.json())
+    .then(data => console.log("🚨 SOS Sent:", data.status))
+    .catch(err => console.error(err));
+}
+</script>
+
+</body>
+</html>
